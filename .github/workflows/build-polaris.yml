@@ -20,7 +20,11 @@ jobs:
 
       - name: Apply Polaris patch
         working-directory: llama.cpp
-        run: git apply ../polaris-fix/patches/ggml-vulkan-polaris-fix.patch
+        shell: pwsh
+        run: |
+          $content = Get-Content -Path "../polaris-fix/patches/ggml-vulkan-polaris-fix.patch" -Raw
+          [System.IO.File]::WriteAllText("$PWD\clean.patch", $content, [System.Text.UTF8Encoding]::new($false))
+          git apply clean.patch
 
       - name: Install Vulkan SDK
         shell: pwsh
