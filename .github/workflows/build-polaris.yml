@@ -9,12 +9,18 @@ jobs:
     steps:
       - name: Checkout llama.cpp
         uses: actions/checkout@v4
+        with:
+          path: llama.cpp
 
-      - name: Clone and apply Polaris patch
-        shell: pwsh
-        run: |
-          git clone https://github.com
-          git apply vulkan-polaris-llama/patches/ggml-vulkan-polaris-fix.patch
+      - name: Checkout Polaris patch
+        uses: actions/checkout@v4
+        with:
+          repository: andrewdhannah/vulkan-polaris-llama
+          path: polaris-fix
+
+      - name: Apply Polaris patch
+        working-directory: llama.cpp
+        run: git apply ../polaris-fix/patches/ggml-vulkan-polaris-fix.patch
 
       - name: Install Vulkan SDK
         shell: pwsh
@@ -24,13 +30,15 @@ jobs:
           echo "C:\VulkanSDK\1.3.296.0\Bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Configure CMake
+        working-directory: llama.cpp
         run: cmake -B build -DGGML_VULKAN=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF
 
       - name: Build Release
+        working-directory: llama.cpp
         run: cmake --build build --config Release -j 4
 
       - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
           name: llama-polaris-win-x64
-          path: build/bin/Release/*
+          path: llama.cpp/build/bin/Release/*
