@@ -10,15 +10,19 @@ jobs:
       - name: Checkout llama.cpp
         uses: actions/checkout@v4
 
-      - name: Download Polaris patch
+      - name: Download and apply Polaris patch
+        shell: pwsh
         run: |
-          curl -L https://githubusercontent.com -o polaris.patch
+          Invoke-WebRequest -Uri "https://githubusercontent.com" -OutFile "polaris.patch"
           git apply polaris.patch
 
       - name: Install Vulkan SDK
-        uses: humbletim/setup-vulkan-sdk@v1.2.0
-        with:
-          vulkan-version: 1.3.296.0
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://lunarg.com" -OutFile "vulkan-sdk.exe"
+          Start-Process -FilePath ".\vulkan-sdk.exe" -ArgumentList "--accept-licenses --default-answer --confirm-command install" -Wait
+          echo "VULKAN_SDK=C:\VulkanSDK\1.3.296.0" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "C:\VulkanSDK\1.3.296.0\Bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Configure CMake
         run: cmake -B build -DGGML_VULKAN=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF
